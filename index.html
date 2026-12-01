@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiempo de reacción visual simple</title>
+  <link rel="stylesheet" href="css/estilo.css">
+  <!-- jsPsych 8.4.0 fijado. Para uso sin conexión o para precargar, descarga este archivo y sustituye la URL. -->
+  <script src="https://cdn.jsdelivr.net/npm/jspsych@8.4.0/dist/index.browser.min.js"></script>
+</head>
+<body>
+
+  <!-- Pantalla de inicio -->
+  <main id="pantalla-inicio" class="pantalla">
+    <h1>Tiempo de reacción visual simple</h1>
+
+    <label for="codigo-participante">Código anónimo de participante</label>
+    <input id="codigo-participante" type="text" maxlength="30" autocomplete="off">
+
+    <label for="codigo-equipo">Código del equipo (opcional)</label>
+    <input id="codigo-equipo" type="text" maxlength="30" autocomplete="off">
+
+    <button id="boton-carpeta" type="button">Elegir carpeta de resultados</button>
+
+    <p id="error-inicio" class="error" role="alert"></p>
+
+    <button id="boton-iniciar" type="button">Iniciar sesión</button>
+  </main>
+
+  <!-- Escenario de la prueba -->
+  <div id="escenario" hidden></div>
+
+  <!-- Aviso si falla la escritura en la carpeta -->
+  <div id="aviso-guardado" class="error" role="alert" hidden
+       style="position:fixed; top:0; left:0; right:0; padding:8px; background:#fff; z-index:20;"></div>
+
+  <!-- Pausa por pérdida de foco o cambio de pestaña: solo se reanuda por acción explícita -->
+  <div id="capa-pausa" hidden role="alertdialog" aria-modal="true">
+    <div>
+      <p><strong>Sesión en pausa.</strong> La ventana o la pestaña ha perdido el foco. La incidencia ha quedado registrada.</p>
+      <p>Pulsa «Reanudar» cuando estés listo para continuar.</p>
+      <button id="boton-reanudar" type="button">Reanudar</button>
+    </div>
+  </div>
+
+  <script src="js/logica.js"></script>
+  <script src="js/experimento.js"></script>
+</body>
+</html>

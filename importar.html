@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Importar sesiones — Tiempo de reacción visual simple</title>
+  <link rel="stylesheet" href="css/estilo.css">
+  <style>
+    body { overflow: auto; }
+    .pantalla { justify-content: flex-start; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin-top: 12px; }
+    th, td { border: 1px solid #888; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #c8c8c8; }
+    .nota { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<main class="pantalla">
+  <h1>Importar sesiones</h1>
+  <p>Selecciona uno o varios archivos JSON de sesión descargados desde la aplicación de medición. Los archivos se leen solo en este ordenador; no se envían a ningún servidor.</p>
+
+  <label for="entrada-json">Archivos JSON de sesión</label>
+  <input id="entrada-json" type="file" accept=".json,application/json" multiple>
+
+  <div id="estado-importacion" class="aviso oculta" role="status"></div>
+
+  <div id="zona-analisis" class="oculta">
+    <h2>Sesiones importadas</h2>
+    <p class="nota">Nada se elimina automáticamente. Marca la casilla “Excluir” solo si decides excluir una sesión de los archivos exportados; la exclusión afecta únicamente a esta página.</p>
+    <div id="avisos-analisis"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Excluir</th>
+          <th>Archivo</th>
+          <th>Id. sesión</th>
+          <th>Código participante</th>
+          <th>Estado</th>
+          <th>Observaciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-sesiones"></tbody>
+    </table>
+
+    <div class="aviso">
+      <strong>Exportar</strong>
+      <p class="nota">Se exportan las sesiones no excluidas. Los CSV usan coma como separador, punto decimal y codificación UTF-8 con BOM (Excel los abre con acentos correctos). Si tu Excel está configurado en español con punto y coma como separador, usa “Datos &gt; Desde texto/CSV” e indica coma como separador.</p>
+      <button id="boton-csv-ensayos" type="button" disabled>Descargar CSV de todos los ensayos</button>
+      <button id="boton-csv-resumen" type="button" disabled>Descargar CSV resumen por sesión</button>
+    </div>
+  </div>
+
+  <p class="enlace-discreto"><a href="index.html">Volver a la aplicación de medición</a></p>
+</main>
+<script src="js/logica.js"></script>
+<script src="js/importar.js"></script>
+</body>
+</html>

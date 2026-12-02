@@ -106,27 +106,84 @@
     }).join('\r\n') + '\r\n';
   }
 
-  function escribirEnCarpeta() {
-    if (!carpeta || !sesion) return;
-    var nombre = 'resultados_' + sesion.codigo_participante + '_' + marcaArchivo(sesion.fecha_inicio) + '.csv';
-    var contenido = csvSencillo(sesion);
-    // Las escrituras se encadenan para no solaparse
-    colaEscritura = colaEscritura.then(function () {
-      return carpeta.getFileHandle(nombre, { create: true })
-        .then(function (fh) { return fh.createWritable(); })
-        .then(function (w) { return w.write(contenido).then(function () { return w.close(); }); });
-    }).catch(function () {
-      mostrarAvisoGuardado('No se puede escribir en la carpeta de resultados. Avisa al investigador.');
-    });
-  }
-
+  // Copia de seguridad: todos los datos quedan en el almacenamiento del navegador.
+  // Además, después de cada cambio se reescribe UN solo archivo en la carpeta elegida
+  // (todos_los_datos.csv) con todas las sesiones, para que nada se pierda.
   function guardar() {
     try {
       localStorage.setItem(PREFIJO + sesion.id_sesion, JSON.stringify(sesion));
     } catch (e) {
-      // Sin copia local: la carpeta sigue siendo la copia principal
+      mostrarAvisoGuardado('No se pudo guardar en este navegador. Avisa al investigador.');
     }
     escribirEnCarpeta();
+  }
+
+  function escribirEnCarpeta() {
+    if (!carpeta) return;
+    var contenido = csvTodos(todasLasSesiones());
+    // Las escrituras se encadenan para no solaparse
+    colaEscritura = colaEscritura.then(function () {
+      return carpeta.getFileHandle('todos_los_datos.csv', { create: true })
+        .then(function (fh) { return fh.createWritable(); })
+        .then(function (w) { return w.write(contenido).then(function () { return w.close(); }); });
+    }).catch(function () {
+      mostrarAvisoGuardado('No se puede escribir en la carpeta. Si tienes abierto todos_los_datos.csv en Excel, ciérralo. Avisa al investigador.');
+    });
+  }
+
+  // Todas las sesiones guardadas en este navegador, de la más antigua a la más reciente
+  function todasLasSesiones() {
+    var lista = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var clave = localStorage.key(i);
+      if (clave.indexOf(PREFIJO) !== 0) continue;
+      try { lista.push(JSON.parse(localStorage.getItem(clave))); } catch (e) { /* registro no legible */ }
+    }
+    lista = lista.filter(function (s) { return s && s.ensayos; });
+    lista.sort(function (a, b) { return String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)); });
+    return lista;
+  }
+
+  // Un único CSV (Excel) con todas las sesiones: una fila por intento y, debajo, un resumen por sesión
+  function csvTodos(sesiones) {
+    var filas = [['Código participante', 'Código equipo', 'ID sesión', 'Fecha y hora', 'Fase', 'Intento',
+                  'Tiempo de reacción (ms)', 'Estado', 'Observaciones']];
+    sesiones.forEach(function (s) {
+      s.ensayos.forEach(function (e) {
+        filas.push([s.codigo_participante, s.codigo_equipo, s.id_sesion, fechaHoraLocal(e.fecha_hora),
+          e.fase === 'práctica' ? 'Práctica' : 'Prueba', e.numero_ensayo,
+          numeroEs(e.tiempo_reaccion_ms, 1), e.estado, e.motivo_invalidez]);
+      });
+    });
+    filas.push([]);
+    filas.push(['RESUMEN POR SESIÓN']);
+    filas.push(['Código participante', 'Código equipo', 'ID sesión', 'Inicio de la sesión', 'Estado',
+                'Media válidos (ms)', 'Intentos válidos', 'Anticipaciones', 'Omisiones', 'Incidencias (pérdidas de foco)']);
+    sesiones.forEach(function (s) {
+      var r = L.resumenSesion(s);
+      filas.push([s.codigo_participante, s.codigo_equipo, s.id_sesion, fechaHoraLocal(s.fecha_inicio),
+        s.estado === 'completada' ? 'Completada' : 'Incompleta',
+        numeroEs(r.media_ms, 1), r.n_validos, r.n_anticipaciones, r.n_omisiones, s.incidencias.length]);
+    });
+    return '﻿' + filas.map(function (f) {
+      return f.map(celda).join(';');
+    }).join('\r\n') + '\r\n';
+  }
+
+  function exportarTodos() {
+    var sesiones = todasLasSesiones();
+    if (sesiones.length === 0) {
+      mostrarErrorInicio('Todavía no hay datos guardados en este navegador.');
+      return;
+    }
+    var blob = new Blob([csvTodos(sesiones)], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'todos_los_datos_' + marcaArchivo(new Date().toISOString()) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
   }
 
   // ---------- Teclado: solo barra espaciadora ----------
@@ -424,6 +481,8 @@
   }
 
   // ---------- Pantalla de inicio ----------
+  $('boton-exportar').addEventListener('click', exportarTodos);
+
   if (!window.showDirectoryPicker) {
     $('boton-carpeta').hidden = true;
     mostrarErrorInicio('Esta prueba necesita Chrome o Microsoft Edge en el ordenador.');
